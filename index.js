@@ -31,7 +31,7 @@ const logger = (req, res, next) => {
 
 const verifyToken = async (req, res, next) => {
   const { authorization } = req.headers;
-    console.log(req.headers, 'from verify token');
+  console.log(req.headers, 'from verify token');
   const token = authorization?.split(' ')[1];
   //   console.log(token);
 
@@ -71,6 +71,24 @@ async function run() {
     app.get("/users", async (req, res) => {
       const users = await usersCollection.find().toArray();
       res.send(users);
+    });
+
+    app.get("/usersPor", async (req, res) => {
+      const user = await usersCollection.findOne({
+        email: req.user.email,
+      });
+
+      let query = {};
+
+      if (!user?.isPremium) {
+        query.visibility = "Public";
+      }
+
+      const lessons = await lessonsCollection
+        .find(query)
+        .toArray();
+
+      res.send(lessons);
     });
 
 
@@ -123,6 +141,24 @@ async function run() {
 
     //   res.send(result);
     // });
+
+    app.get("/favorites", async (req, res) => {
+      try {
+        const email = req.user.email;
+
+        const myFavorites = await coursesCollection
+          .find({
+            favByUsers: email,
+          })
+          .toArray();
+
+        res.send(myFavorites);
+      } catch (err) {
+        res.status(500).send({
+          message: "Failed to fetch favorites",
+        });
+      }
+    });
 
     // app.get('/favorites', async (req, res) => {
     //   const email = req.query.email;
@@ -393,6 +429,41 @@ async function run() {
       );
       res.json(result);
     });
+
+
+    // app.get("/dashboard/:email", verifyToken, async (req, res) => {
+    //   const email = req.params.email;
+
+    //   const lessonsCreated = await coursesCollection.countDocuments({
+    //     creatorEmail: email,
+    //   });
+
+    //   const wisdomSaved = await favoritesCollection.countDocuments({
+    //     userEmail: email,
+    //   });
+
+    //   const likes = await coursesCollection.aggregate([
+    //     {
+    //       $match: {
+    //         creatorEmail: email,
+    //       },
+    //     },
+    //     {
+    //       $group: {
+    //         _id: null,
+    //         totalLikes: {
+    //           $sum: "$likes",
+    //         },
+    //       },
+    //     },
+    //   ]).toArray();
+
+    //   res.send({
+    //     lessonsCreated,
+    //     wisdomSaved,
+    //     impact: likes[0]?.totalLikes || 0,
+    //   });
+    // });
 
 
     console.log('Pinged your deployment. You successfully connected to MongoDB!');
